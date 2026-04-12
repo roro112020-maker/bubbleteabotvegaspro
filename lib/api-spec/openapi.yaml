@@ -3,20 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Discord bot dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: bot
+    description: Bot status and stats
+  - name: blacklist
+    description: Blacklist management
+  - name: tickets
+    description: Ticket management
+  - name: backups
+    description: Server backup management
+  - name: settings
+    description: Guild settings
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,226 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /bot/status:
+    get:
+      operationId: getBotStatus
+      tags: [bot]
+      summary: Get bot online status and basic info
+      responses:
+        "200":
+          description: Bot status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
+
+  /bot/stats:
+    get:
+      operationId: getBotStats
+      tags: [bot]
+      summary: Get aggregate stats across all guilds
+      responses:
+        "200":
+          description: Aggregate stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStats"
+
+  /guilds/{guildId}/blacklist:
+    get:
+      operationId: getBlacklist
+      tags: [blacklist]
+      summary: Get all blacklisted users for a guild
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Blacklist entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlacklistEntry"
+    post:
+      operationId: addToBlacklist
+      tags: [blacklist]
+      summary: Add a user to the blacklist
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBlacklistEntry"
+      responses:
+        "201":
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlacklistEntry"
+        "409":
+          description: Already blacklisted
+
+  /guilds/{guildId}/blacklist/{userId}:
+    delete:
+      operationId: removeFromBlacklist
+      tags: [blacklist]
+      summary: Remove a user from the blacklist
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+        "404":
+          description: Not found
+
+  /guilds/{guildId}/tickets:
+    get:
+      operationId: getTickets
+      tags: [tickets]
+      summary: Get all tickets for a guild
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: closed
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Ticket list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+
+  /guilds/{guildId}/backups:
+    get:
+      operationId: getBackups
+      tags: [backups]
+      summary: Get all backups for a guild
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Backup list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Backup"
+
+  /guilds/{guildId}/backups/{backupId}:
+    delete:
+      operationId: deleteBackup
+      tags: [backups]
+      summary: Delete a backup
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: backupId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /guilds/{guildId}/settings:
+    get:
+      operationId: getGuildSettings
+      tags: [settings]
+      summary: Get settings for a guild
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildSettings"
+    put:
+      operationId: updateGuildSettings
+      tags: [settings]
+      summary: Update settings for a guild
+      parameters:
+        - in: path
+          name: guildId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGuildSettings"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildSettings"
+
+  /guilds:
+    get:
+      operationId: getGuilds
+      tags: [bot]
+      summary: Get list of guilds the bot is in
+      responses:
+        "200":
+          description: Guild list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Guild"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +261,167 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    BotStatus:
+      type: object
+      properties:
+        online:
+          type: boolean
+        tag:
+          type: string
+        guildCount:
+          type: integer
+        uptime:
+          type: number
+        ping:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+      required: [online, tag, guildCount, uptime, ping, startedAt]
+
+    BotStats:
+      type: object
+      properties:
+        totalBlacklisted:
+          type: integer
+        totalTickets:
+          type: integer
+        totalOpenTickets:
+          type: integer
+        totalBackups:
+          type: integer
+        totalGuilds:
+          type: integer
+      required: [totalBlacklisted, totalTickets, totalOpenTickets, totalBackups, totalGuilds]
+
+    Guild:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        memberCount:
+          type: integer
+        iconUrl:
+          type: string
+          nullable: true
+      required: [id, name, memberCount]
+
+    BlacklistEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        guildId:
+          type: string
+        reason:
+          type: string
+        addedBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, guildId, reason, addedBy, createdAt]
+
+    CreateBlacklistEntry:
+      type: object
+      properties:
+        userId:
+          type: string
+        reason:
+          type: string
+        addedBy:
+          type: string
+      required: [userId, reason, addedBy]
+
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: integer
+        channelId:
+          type: string
+        guildId:
+          type: string
+        userId:
+          type: string
+        subject:
+          type: string
+        closed:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [id, channelId, guildId, userId, subject, closed, createdAt]
+
+    Backup:
+      type: object
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, guildId, createdBy, createdAt]
+
+    GuildSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        antiNuke:
+          type: boolean
+        antiRaid:
+          type: boolean
+        raidThreshold:
+          type: integer
+        raidTimeWindow:
+          type: integer
+        logChannelId:
+          type: string
+          nullable: true
+        ticketCategoryId:
+          type: string
+          nullable: true
+        autoBackup:
+          type: boolean
+        backupInterval:
+          type: integer
+      required: [id, guildId, antiNuke, antiRaid, raidThreshold, raidTimeWindow, autoBackup, backupInterval]
+
+    UpdateGuildSettings:
+      type: object
+      properties:
+        antiNuke:
+          type: boolean
+        antiRaid:
+          type: boolean
+        raidThreshold:
+          type: integer
+        raidTimeWindow:
+          type: integer
+        logChannelId:
+          type: string
+          nullable: true
+        ticketCategoryId:
+          type: string
+          nullable: true
+        autoBackup:
+          type: boolean
+        backupInterval:
+          type: integer
