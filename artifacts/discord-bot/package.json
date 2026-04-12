@@ -1,0 +1,24 @@
+{
+  "name": "@workspace/discord-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "start": "node dist/index.cjs"
+  },
+  "dependencies": {
+    "@workspace/db": "workspace:*",
+    "discord.js": "^14.18.0",
+    "drizzle-orm": "catalog:",
+    "pg": "^8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "esbuild": "0.27.3",
+    "tsx": "catalog:",
+    "typescript": "~5.9.2"
+  }
+}

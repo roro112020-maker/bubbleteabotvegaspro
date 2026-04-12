@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Contains a Discord protection bot with PostgreSQL database.
 
 ## Stack
 
@@ -10,18 +10,42 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **API framework**: Express 5
+- **Discord library**: discord.js v14
 - **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+
+## Discord Bot (`@workspace/discord-bot`)
+
+Protection bot for Discord servers with the following features:
+
+### Commands (11 slash commands)
+- `/ban`, `/kick`, `/unban`, `/clear` — Moderation
+- `/blacklist add/remove/list/check` — Blacklist system with DB persistence
+- `/ticket create/close/add/remove/panel` — Ticket system
+- `/backup create/list/load/delete` — Server backup & restore
+- `/settings antinuke/antiraid/logs/tickets/autobackup/view` — Bot configuration
+- `/serverinfo`, `/userinfo`, `/help` — Information commands
+
+### Protection Systems
+- **Anti-Nuke**: Detects mass channel/role deletion, mass bans/kicks. Auto-bans the nuker.
+- **Anti-Raid**: Detects mass joins within a time window. Auto-kicks new accounts.
+- **Blacklist**: Auto-bans blacklisted users when they rejoin.
+- **Auto-Backup**: Periodic server backups (roles, channels, emojis).
+
+### Database Tables
+- `blacklist` — Blacklisted users per guild
+- `tickets` — Active/closed tickets per guild
+- `backups` — Server backup snapshots (JSON)
+- `guild_settings` — Per-guild bot configuration
 
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `pnpm --filter @workspace/discord-bot run dev` — run Discord bot locally
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Environment Variables
+
+- `DISCORD_BOT_TOKEN` — Discord bot token (secret)
+- `DATABASE_URL` — PostgreSQL connection string (auto-managed)
